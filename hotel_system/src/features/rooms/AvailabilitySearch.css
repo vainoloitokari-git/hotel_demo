@@ -1,0 +1,39 @@
+.availability-field {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 7px;
+  color: #c2cad5;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.availability-field--guests {
+  flex: 0 0 220px;
+}
+
+.availability-field input,
+.availability-field select {
+  width: 100%;
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid #3d495b;
+  border-radius: 5px;
+  outline: none;
+  background: #151b25;
+  color: #f0eee8;
+  font: inherit;
+  font-size: 14px;
+}
+
+.availability-field input:focus,
+.availability-field select:focus {
+  border-color: #c59b5c;
+  box-shadow: 0 0 0 3px #c59b5c30;
+}
+
+@media (max-width: 640px) {
+  .availability-field--guests {
+    flex-basis: auto;
+  }
+}
