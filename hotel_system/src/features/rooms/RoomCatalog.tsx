@@ -1,19 +1,52 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { rooms } from '../../data'
+import type { Reservation } from '../../types'
+import {
+  getDateOffsetFromToday,
+  isRoomAvailable,
+  isValidDateRange,
+} from '../reservations/availability'
+import AvailabilitySearch from '../reservations/AvailabilitySearch'
+import CreateReservationForm from '../reservations/CreateReservationForm'
+import type { ReservationDraft, ReservationMutationResult } from '../reservations/useReservations'
 import './RoomCatalog.css'
 
-function RoomCatalog() {
+type RoomCatalogProps = {
+  reservations: Reservation[]
+  onCreateReservation: (draft: ReservationDraft) => ReservationMutationResult
+  children: ReactNode
+}
+
+function RoomCatalog({ reservations, onCreateReservation, children }: RoomCatalogProps) {
   const [query, setQuery] = useState('')
-  const [guestCount, setGuestCount] = useState(1)
+  const [selectedRoomId, setSelectedRoomId] = useState<number | null>(null)
+  const [availabilityCriteria, setAvailabilityCriteria] = useState(() => ({
+    guestCount: 1,
+    checkIn: getDateOffsetFromToday(1),
+    checkOut: getDateOffsetFromToday(2),
+  }))
+  const dateRangeIsValid = isValidDateRange(
+    availabilityCriteria.checkIn,
+    availabilityCriteria.checkOut,
+  )
 
   const filteredRooms = useMemo(() => {
+    if (!dateRangeIsValid) return []
+
     const normalizedQuery = query.trim().toLocaleLowerCase()
 
     return rooms.filter((room) => {
       const matchesName = room.name.toLocaleLowerCase().includes(normalizedQuery)
-      return matchesName && room.capacity >= guestCount
+      const hasCapacity = room.capacity >= availabilityCriteria.guestCount
+      const isAvailable = isRoomAvailable(
+        room.id,
+        availabilityCriteria.checkIn,
+        availabilityCriteria.checkOut,
+        reservations,
+      )
+      return matchesName && hasCapacity && isAvailable
     })
-  }, [guestCount, query])
+  }, [availabilityCriteria, dateRangeIsValid, query, reservations])
 
   return (
     <main className="page">
@@ -54,22 +87,18 @@ function RoomCatalog() {
               onChange={(event) => setQuery(event.target.value)}
             />
           </label>
-          <label className="filter-field guest-filter">
-            <span>Vieraita</span>
-            <select
-              value={guestCount}
-              onChange={(event) => setGuestCount(Number(event.target.value))}
-            >
-              {[1, 2, 3, 4].map((count) => (
-                <option key={count} value={count}>
-                  {count} {count === 1 ? 'henkilö' : 'henkilöä'}
-                </option>
-              ))}
-            </select>
-          </label>
+          <AvailabilitySearch
+            criteria={availabilityCriteria}
+            onChange={setAvailabilityCriteria}
+          />
         </div>
 
-        {filteredRooms.length > 0 ? (
+        {!dateRangeIsValid ? (
+          <div className="empty-state" role="alert">
+            <h3>Valitse kelvollinen ajankohta</h3>
+            <p>Uloskirjautumispäivän tulee olla sisäänkirjautumisen jälkeen.</p>
+          </div>
+        ) : filteredRooms.length > 0 ? (
           <div className="room-grid">
             {filteredRooms.map((room, index) => (
               <article className="room-card" key={room.id}>
@@ -89,20 +118,44 @@ function RoomCatalog() {
                     <strong>{room.pricePerNight} €</strong>
                     <span>/ yö</span>
                   </div>
+                  <div className="reservation-actions">
+                    <button
+                      className="reservation-button reservation-button--primary"
+                      type="button"
+                      onClick={() => setSelectedRoomId((current) =>
+                        current === room.id ? null : room.id,
+                      )}
+                    >
+                      Varaa huone
+                    </button>
+                  </div>
+                  {selectedRoomId === room.id && (
+                    <CreateReservationForm
+                      room={room}
+                      checkIn={availabilityCriteria.checkIn}
+                      checkOut={availabilityCriteria.checkOut}
+                      guests={availabilityCriteria.guestCount}
+                      onSubmit={(draft) => {
+                        const result = onCreateReservation(draft)
+                        if (result.ok) setSelectedRoomId(null)
+                        return result
+                      }}
+                      onCancel={() => setSelectedRoomId(null)}
+                    />
+                  )}
                 </div>
               </article>
             ))}
           </div>
         ) : (
           <div className="empty-state">
-            <h3>Huoneita ei löytynyt</h3>
-            <p>Kokeile toista hakusanaa tai valitse pienempi seurue.</p>
+            <h3>Vapaita huoneita ei löytynyt</h3>
+            <p>Kokeile toista ajankohtaa, hakusanaa tai vierasmäärää.</p>
           </div>
         )}
       </section>
+      {children}
       <footer className="site-footer">Hotel Demo <span>·</span> Huonevalikoima</footer>
     </main>
   )
 }
-
-export default RoomCatalog
