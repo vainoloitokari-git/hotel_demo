@@ -1,7 +1,25 @@
 import RoomCatalog from './features/rooms/RoomCatalog'
+import ReservationList from './features/reservations/ReservationList'
+import { useReservations } from './features/reservations/useReservations'
 
 function App() {
-  return <RoomCatalog />
-}
+  const {
+    reservations,
+    createReservation,
+    updateReservation,
+    cancelReservation,
+  } = useReservations()
 
-export default App
+  return (
+    <RoomCatalog
+      reservations={reservations}
+      onCreateReservation={createReservation}
+    >
+      <ReservationList
+        reservations={reservations}
+        onUpdate={updateReservation}
+        onCancel={cancelReservation}
+      />
+    </RoomCatalog>
+  )
+}
