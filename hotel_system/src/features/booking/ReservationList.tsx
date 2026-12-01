@@ -1,15 +1,23 @@
 import { useState } from 'react'
-import { rooms } from '../data'
-import type { Reservation } from '../types'
+import { rooms } from '../../data'
+import type { Reservation } from '../../types'
 import CancelReservationButton from './CancelReservationButton'
 import EditReservationForm from './EditReservationForm'
-import type { ReservationDraft, ReservationMutationResult } from './useReservations'
+import type {
+  ReservationDraft,
+  ReservationMutationResult,
+  ReservationStatus,
+} from './useReservations'
 import './ReservationManagement.css'
 
 type ReservationListProps = {
   reservations: Reservation[]
-  onUpdate: (reservationId: number, draft: ReservationDraft) => ReservationMutationResult
-  onCancel: (reservationId: number) => void
+  status: ReservationStatus
+  onUpdate: (
+    reservationId: number,
+    draft: ReservationDraft,
+  ) => Promise<ReservationMutationResult>
+  onCancel: (reservationId: number) => Promise<ReservationMutationResult>
 }
 
 const dateFormatter = new Intl.DateTimeFormat('fi-FI', {
@@ -23,13 +31,17 @@ function formatDate(date: string): string {
   return dateFormatter.format(new Date(`${date}T00:00:00Z`))
 }
 
-function ReservationList({ reservations, onUpdate, onCancel }: ReservationListProps) {
+function ReservationList({ reservations, status, onUpdate, onCancel }: ReservationListProps) {
   const [editingReservationId, setEditingReservationId] = useState<number | null>(null)
 
   return (
     <section className="reservation-section" aria-labelledby="reservations-title">
       <h2 id="reservations-title">Varaukset</h2>
-      {reservations.length === 0 ? (
+      {status === 'loading' ? (
+        <p className="reservation-empty" role="status">Ladataan varauksia…</p>
+      ) : status === 'error' ? (
+        <p className="reservation-empty" role="alert">Varauslista ei ole tällä hetkellä saatavilla.</p>
+      ) : reservations.length === 0 ? (
         <p className="reservation-empty">Ei varauksia vielä.</p>
       ) : (
         <div className="reservation-list">
@@ -42,8 +54,8 @@ function ReservationList({ reservations, onUpdate, onCancel }: ReservationListPr
                 {editingReservationId === reservation.id ? (
                   <EditReservationForm
                     reservation={reservation}
-                    onSubmit={(draft) => {
-                      const result = onUpdate(reservation.id, draft)
+                    onSubmit={async (draft) => {
+                      const result = await onUpdate(reservation.id, draft)
                       if (result.ok) setEditingReservationId(null)
                       return result
                     }}

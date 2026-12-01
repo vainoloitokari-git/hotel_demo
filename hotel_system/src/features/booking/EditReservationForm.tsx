@@ -1,13 +1,13 @@
 import { useState, type FormEvent } from 'react'
-import { rooms } from '../data'
-import type { Reservation } from '../types'
-import { getDateOffset, getDateOffsetFromToday } from '../features/rooms/availability'
+import { rooms } from '../../data'
+import type { Reservation } from '../../types'
+import { getDateOffset, getDateOffsetFromToday } from '../rooms/availability'
 import type { ReservationDraft, ReservationMutationResult } from './useReservations'
 import './ReservationManagement.css'
 
 type EditReservationFormProps = {
   reservation: Reservation
-  onSubmit: (draft: ReservationDraft) => ReservationMutationResult
+  onSubmit: (draft: ReservationDraft) => Promise<ReservationMutationResult>
   onCancel: () => void
 }
 
@@ -22,6 +22,7 @@ function EditReservationForm({
   const [checkOut, setCheckOut] = useState(reservation.checkOut)
   const [guests, setGuests] = useState(reservation.guests)
   const [error, setError] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   const handleCheckInChange = (value: string) => {
     setCheckIn(value)
@@ -30,22 +31,27 @@ function EditReservationForm({
     }
   }
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const result = onSubmit({
-      roomId,
-      guestName,
-      checkIn,
-      checkOut,
-      guests,
-    })
+    setIsSubmitting(true)
+    try {
+      const result = await onSubmit({
+        roomId,
+        guestName,
+        checkIn,
+        checkOut,
+        guests,
+      })
 
-    if (!result.ok) {
-      setError(result.message)
-      return
+      if (!result.ok) {
+        setError(result.message)
+        return
+      }
+
+      setError('')
+    } finally {
+      setIsSubmitting(false)
     }
-
-    setError('')
   }
 
   return (
@@ -106,10 +112,19 @@ function EditReservationForm({
       </div>
       {error && <p className="reservation-error" role="alert">{error}</p>}
       <div className="reservation-form-actions">
-        <button className="reservation-button reservation-button--primary" type="submit">
-          Tallenna muutokset
+        <button
+          className="reservation-button reservation-button--primary"
+          type="submit"
+          disabled={isSubmitting}
+        >
+          {isSubmitting ? 'Tallennetaan…' : 'Tallenna muutokset'}
         </button>
-        <button className="reservation-button" type="button" onClick={onCancel}>
+        <button
+          className="reservation-button"
+          type="button"
+          onClick={onCancel}
+          disabled={isSubmitting}
+        >
           Hylkää muutokset
         </button>
       </div>

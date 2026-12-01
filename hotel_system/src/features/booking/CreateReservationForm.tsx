@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import type { Room } from '../types'
+import type { Room } from '../../types'
 import type { ReservationDraft, ReservationMutationResult } from './useReservations'
 import './ReservationManagement.css'
 
@@ -8,7 +8,7 @@ type CreateReservationFormProps = {
   checkIn: string
   checkOut: string
   guests: number
-  onSubmit: (draft: ReservationDraft) => ReservationMutationResult
+  onSubmit: (draft: ReservationDraft) => Promise<ReservationMutationResult>
   onCancel: () => void
 }
 
@@ -22,23 +22,29 @@ function CreateReservationForm({
 }: CreateReservationFormProps) {
   const [guestName, setGuestName] = useState('')
   const [error, setError] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const result = onSubmit({
-      roomId: room.id,
-      guestName,
-      checkIn,
-      checkOut,
-      guests,
-    })
+    setIsSubmitting(true)
+    try {
+      const result = await onSubmit({
+        roomId: room.id,
+        guestName,
+        checkIn,
+        checkOut,
+        guests,
+      })
 
-    if (!result.ok) {
-      setError(result.message)
-      return
+      if (!result.ok) {
+        setError(result.message)
+        return
+      }
+
+      setError('')
+    } finally {
+      setIsSubmitting(false)
     }
-
-    setError('')
   }
 
   return (
@@ -58,10 +64,19 @@ function CreateReservationForm({
       </label>
       {error && <p className="reservation-error" role="alert">{error}</p>}
       <div className="reservation-form-actions">
-        <button className="reservation-button reservation-button--primary" type="submit">
-          Vahvista varaus
+        <button
+          className="reservation-button reservation-button--primary"
+          type="submit"
+          disabled={isSubmitting}
+        >
+          {isSubmitting ? 'Tallennetaan…' : 'Vahvista varaus'}
         </button>
-        <button className="reservation-button" type="button" onClick={onCancel}>
+        <button
+          className="reservation-button"
+          type="button"
+          onClick={onCancel}
+          disabled={isSubmitting}
+        >
           Sulje
         </button>
       </div>

@@ -7,17 +7,31 @@ import {
   isValidDateRange,
 } from './availability'
 import AvailabilitySearch from './AvailabilitySearch'
-import CreateReservationForm from '../../reservations/CreateReservationForm'
-import type { ReservationDraft, ReservationMutationResult } from '../../reservations/useReservations'
+import CreateReservationForm from '../booking/CreateReservationForm'
+import type {
+  ReservationDraft,
+  ReservationMutationResult,
+  ReservationStatus,
+} from '../booking/useReservations'
 import './RoomCatalog.css'
 
 type RoomCatalogProps = {
   reservations: Reservation[]
-  onCreateReservation: (draft: ReservationDraft) => ReservationMutationResult
+  reservationStatus: ReservationStatus
+  reservationError: string
+  onRetryReservations: () => void
+  onCreateReservation: (draft: ReservationDraft) => Promise<ReservationMutationResult>
   children: ReactNode
 }
 
-function RoomCatalog({ reservations, onCreateReservation, children }: RoomCatalogProps) {
+function RoomCatalog({
+  reservations,
+  reservationStatus,
+  reservationError,
+  onRetryReservations,
+  onCreateReservation,
+  children,
+}: RoomCatalogProps) {
   const [query, setQuery] = useState('')
   const [selectedRoomId, setSelectedRoomId] = useState<number | null>(null)
   const [availabilityCriteria, setAvailabilityCriteria] = useState(() => ({
@@ -31,7 +45,7 @@ function RoomCatalog({ reservations, onCreateReservation, children }: RoomCatalo
   )
 
   const filteredRooms = useMemo(() => {
-    if (!dateRangeIsValid) return []
+    if (!dateRangeIsValid || reservationStatus !== 'ready') return []
 
     const normalizedQuery = query.trim().toLocaleLowerCase()
 
@@ -46,7 +60,7 @@ function RoomCatalog({ reservations, onCreateReservation, children }: RoomCatalo
       )
       return matchesName && hasCapacity && isAvailable
     })
-  }, [availabilityCriteria, dateRangeIsValid, query, reservations])
+  }, [availabilityCriteria, dateRangeIsValid, query, reservationStatus, reservations])
 
   return (
     <main className="page">
@@ -98,6 +112,22 @@ function RoomCatalog({ reservations, onCreateReservation, children }: RoomCatalo
             <h3>Valitse kelvollinen ajankohta</h3>
             <p>Uloskirjautumispäivän tulee olla sisäänkirjautumisen jälkeen.</p>
           </div>
+        ) : reservationStatus === 'loading' ? (
+          <div className="empty-state" role="status">
+            <h3>Ladataan varaustilannetta…</h3>
+          </div>
+        ) : reservationStatus === 'error' ? (
+          <div className="empty-state" role="alert">
+            <h3>Varaustilannetta ei saatu ladattua</h3>
+            <p>{reservationError}</p>
+            <button
+              className="reservation-button reservation-button--primary"
+              type="button"
+              onClick={onRetryReservations}
+            >
+              Yritä uudelleen
+            </button>
+          </div>
         ) : filteredRooms.length > 0 ? (
           <div className="room-grid">
             {filteredRooms.map((room, index) => (
@@ -135,8 +165,8 @@ function RoomCatalog({ reservations, onCreateReservation, children }: RoomCatalo
                       checkIn={availabilityCriteria.checkIn}
                       checkOut={availabilityCriteria.checkOut}
                       guests={availabilityCriteria.guestCount}
-                      onSubmit={(draft) => {
-                        const result = onCreateReservation(draft)
+                      onSubmit={async (draft) => {
+                        const result = await onCreateReservation(draft)
                         if (result.ok) setSelectedRoomId(null)
                         return result
                       }}
