@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
-import { rooms } from '../../data'
-import type { Reservation } from '../../types'
-import { getDateOffset, getDateOffsetFromToday } from './availability'
+import { rooms } from '../data'
+import type { Reservation } from '../types'
+import { getDateOffset, getDateOffsetFromToday } from '../features/rooms/availability'
 import type { ReservationDraft, ReservationMutationResult } from './useReservations'
 import './ReservationManagement.css'
 
@@ -116,3 +116,5 @@ function EditReservationForm({
     </form>
   )
 }
+
+export default EditReservationForm

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import type { Room } from '../../types'
+import type { Room } from '../types'
 import type { ReservationDraft, ReservationMutationResult } from './useReservations'
 import './ReservationManagement.css'
 
@@ -68,3 +68,5 @@ function CreateReservationForm({
     </form>
   )
 }
+
+export default CreateReservationForm

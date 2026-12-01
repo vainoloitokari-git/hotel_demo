@@ -5,10 +5,10 @@ import {
   getDateOffsetFromToday,
   isRoomAvailable,
   isValidDateRange,
-} from '../reservations/availability'
-import AvailabilitySearch from '../reservations/AvailabilitySearch'
-import CreateReservationForm from '../reservations/CreateReservationForm'
-import type { ReservationDraft, ReservationMutationResult } from '../reservations/useReservations'
+} from './availability'
+import AvailabilitySearch from './AvailabilitySearch'
+import CreateReservationForm from '../../reservations/CreateReservationForm'
+import type { ReservationDraft, ReservationMutationResult } from '../../reservations/useReservations'
 import './RoomCatalog.css'
 
 type RoomCatalogProps = {
@@ -159,3 +159,5 @@ function RoomCatalog({ reservations, onCreateReservation, children }: RoomCatalo
     </main>
   )
 }
+
+export default RoomCatalog

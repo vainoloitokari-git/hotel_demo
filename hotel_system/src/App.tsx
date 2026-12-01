@@ -1,6 +1,6 @@
 import RoomCatalog from './features/rooms/RoomCatalog'
-import ReservationList from './features/reservations/ReservationList'
-import { useReservations } from './features/reservations/useReservations'
+import ReservationList from './reservations/ReservationList'
+import { useReservations } from './reservations/useReservations'
 
 function App() {
   const {
@@ -23,3 +23,5 @@ function App() {
     </RoomCatalog>
   )
 }
+
+export default App

@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
-import { reservations as initialReservations, rooms } from '../../data'
-import type { Reservation } from '../../types'
-import { getDateOffsetFromToday, isRoomAvailable, isValidDateRange } from './availability'
+import { reservations as initialReservations, rooms } from '../data'
+import type { Reservation } from '../types'
+import { getDateOffsetFromToday, isRoomAvailable, isValidDateRange } from '../features/rooms/availability'
 
 export type ReservationDraft = Omit<Reservation, 'id'>
 

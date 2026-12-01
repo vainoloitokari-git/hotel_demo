@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { rooms } from '../../data'
-import type { Reservation } from '../../types'
+import { rooms } from '../data'
+import type { Reservation } from '../types'
 import CancelReservationButton from './CancelReservationButton'
 import EditReservationForm from './EditReservationForm'
 import type { ReservationDraft, ReservationMutationResult } from './useReservations'
@@ -78,3 +78,5 @@ function ReservationList({ reservations, onUpdate, onCancel }: ReservationListPr
     </section>
   )
 }
+
+export default ReservationList

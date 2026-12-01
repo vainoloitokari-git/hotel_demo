@@ -40,3 +40,5 @@ function CancelReservationButton({ onCancel }: CancelReservationButtonProps) {
     </div>
   )
 }
+
+export default CancelReservationButton
