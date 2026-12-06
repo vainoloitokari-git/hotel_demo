@@ -2,6 +2,8 @@ import { createServer } from 'node:http'
 import { createReadStream, existsSync, mkdirSync, statSync } from 'node:fs'
 import { extname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { AccountStore } from './accounts/AccountStore.js'
+import { handleAccountRequest } from './accounts/routes.js'
 import { ReservationConflictError, ReservationStore } from './reservations/ReservationStore.js'
 import { validateReservationDraft } from './reservations/validation.js'
 
@@ -11,6 +13,7 @@ const databasePath = process.env.DB_PATH || resolve(serverDirectory, '../data/ho
 const port = Number(process.env.PORT || 3001)
 
 mkdirSync(resolve(databasePath, '..'), { recursive: true })
+const accounts = new AccountStore(databasePath)
 const reservations = new ReservationStore(databasePath)
 
 function sendJson(response, statusCode, value) {
@@ -90,6 +93,8 @@ function serveStatic(request, response, pathname) {
 async function handleRequest(request, response) {
   const requestUrl = new URL(request.url || '/', 'http://localhost')
   const { pathname } = requestUrl
+
+  if (await handleAccountRequest(request, response, accounts)) return
 
   if (pathname === '/api/reservations' && request.method === 'GET') {
     sendJson(response, 200, reservations.list())
@@ -174,6 +179,7 @@ server.listen(port, '0.0.0.0', () => {
 
 function closeServer() {
   server.close(() => {
+    accounts.close()
     reservations.close()
     process.exit(0)
   })

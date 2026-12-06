@@ -14,4 +14,11 @@ export type Reservation = {
   guests: number
 }
 
+export type AccountRole = 'customer' | 'staff' | 'admin'
+
+export type Account = {
+  id: number
+  email: string
+  role: AccountRole
+}
 

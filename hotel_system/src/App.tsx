@@ -1,4 +1,5 @@
 import RoomCatalog from './features/rooms/RoomCatalog'
+import AccountPanel from './features/accounts/AccountPanel'
 import ReservationList from './features/booking/ReservationList'
 import { useReservations } from './features/booking/useReservations'
 
@@ -14,20 +15,23 @@ function App() {
   } = useReservations()
 
   return (
-    <RoomCatalog
-      reservations={reservations}
-      reservationStatus={status}
-      reservationError={loadError}
-      onRetryReservations={() => void reload()}
-      onCreateReservation={createReservation}
-    >
-      <ReservationList
+    <>
+      <AccountPanel />
+      <RoomCatalog
         reservations={reservations}
-        status={status}
-        onUpdate={updateReservation}
-        onCancel={cancelReservation}
-      />
-    </RoomCatalog>
+        reservationStatus={status}
+        reservationError={loadError}
+        onRetryReservations={() => void reload()}
+        onCreateReservation={createReservation}
+      >
+        <ReservationList
+          reservations={reservations}
+          status={status}
+          onUpdate={updateReservation}
+          onCancel={cancelReservation}
+        />
+      </RoomCatalog>
+    </>
   )
 }
 
