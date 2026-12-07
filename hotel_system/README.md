@@ -21,6 +21,13 @@ Asiakas voi luoda tilin ja kirjautua sisään. Salasanasta tallennetaan vain sat
 
 Julkinen rekisteröityminen luo aina asiakasroolin. Henkilökunta- ja ylläpitäjätileille ei ole vielä hallintanäkymää.
 
+## Sivut
+
+- Etusivu (`/`) sisältää huonehaun.
+- Huoneet (`/rooms`) näyttää saatavilla olevat huoneet ja niiden esittelysivut (`/rooms/<id>`).
+- Varaukset (`/reservations`) sisältää varausten tarkastelun ja hallinnan.
+- Oma tili (`/account`) sisältää kirjautumisen ja asiakastilin luonnin.
+
 ```powershell
 npm test
 npm run build
