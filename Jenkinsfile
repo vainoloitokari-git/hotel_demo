@@ -1,5 +1,5 @@
 pipeline {
-    agent any
+    agent { label 'hotel-windows' }
 
     options {
         timestamps()
