@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useState } from 'react'
 import { rooms } from '../../data'
 import type { Reservation } from '../../types'
 import {
@@ -21,7 +21,26 @@ type RoomCatalogProps = {
   reservationError: string
   onRetryReservations: () => void
   onCreateReservation: (draft: ReservationDraft) => Promise<ReservationMutationResult>
-  children: ReactNode
+}
+
+function getInitialAvailabilityCriteria() {
+  const params = new URLSearchParams(window.location.search)
+  const defaultCheckIn = getDateOffsetFromToday(1)
+  const defaultCheckOut = getDateOffsetFromToday(2)
+  const checkIn = params.get('checkIn') || defaultCheckIn
+  const checkOut = params.get('checkOut') || defaultCheckOut
+  const requestedGuestCount = Number(params.get('guestCount'))
+  const guestCount = Number.isInteger(requestedGuestCount)
+    && requestedGuestCount >= 1
+    && requestedGuestCount <= 4
+    ? requestedGuestCount
+    : 1
+
+  return {
+    guestCount,
+    checkIn,
+    checkOut: isValidDateRange(checkIn, checkOut) ? checkOut : defaultCheckOut,
+  }
 }
 
 function RoomCatalog({
@@ -30,15 +49,15 @@ function RoomCatalog({
   reservationError,
   onRetryReservations,
   onCreateReservation,
-  children,
 }: RoomCatalogProps) {
-  const [query, setQuery] = useState('')
+  const [roomType, setRoomType] = useState(() => {
+    const requestedRoomType = new URLSearchParams(window.location.search).get('roomType')
+    return requestedRoomType && rooms.some((room) => String(room.id) === requestedRoomType)
+      ? requestedRoomType
+      : 'all'
+  })
   const [selectedRoomId, setSelectedRoomId] = useState<number | null>(null)
-  const [availabilityCriteria, setAvailabilityCriteria] = useState(() => ({
-    guestCount: 1,
-    checkIn: getDateOffsetFromToday(1),
-    checkOut: getDateOffsetFromToday(2),
-  }))
+  const [availabilityCriteria, setAvailabilityCriteria] = useState(getInitialAvailabilityCriteria)
   const dateRangeIsValid = isValidDateRange(
     availabilityCriteria.checkIn,
     availabilityCriteria.checkOut,
@@ -47,10 +66,8 @@ function RoomCatalog({
   const filteredRooms = useMemo(() => {
     if (!dateRangeIsValid || reservationStatus !== 'ready') return []
 
-    const normalizedQuery = query.trim().toLocaleLowerCase()
-
     return rooms.filter((room) => {
-      const matchesName = room.name.toLocaleLowerCase().includes(normalizedQuery)
+      const matchesRoomType = roomType === 'all' || String(room.id) === roomType
       const hasCapacity = room.capacity >= availabilityCriteria.guestCount
       const isAvailable = isRoomAvailable(
         room.id,
@@ -58,33 +75,25 @@ function RoomCatalog({
         availabilityCriteria.checkOut,
         reservations,
       )
-      return matchesName && hasCapacity && isAvailable
+      return matchesRoomType && hasCapacity && isAvailable
     })
-  }, [availabilityCriteria, dateRangeIsValid, query, reservationStatus, reservations])
+  }, [availabilityCriteria, dateRangeIsValid, reservationStatus, reservations, roomType])
 
   return (
     <main className="page">
-      <header className="site-header">
-        <a className="brand" href="#" aria-label="Hotel Demo etusivu">
-          <span className="brand-mark" aria-hidden="true">H</span>
-          <span>HOTEL DEMO</span>
-        </a>
-        <a className="header-link" href="#rooms">Tutustu huoneisiin</a>
-      </header>
-
       <section className="intro" aria-labelledby="page-title">
         <p className="eyebrow">Majoitu ja nuku mukavasti</p>
-        <h1 id="page-title">Löydä sopiva huone juuri sinulle!</h1>
+        <h1 id="page-title">Huoneet</h1>
         <p className="intro-copy">
-          Tutustu huoneisiin ja valitse itsellesi tai seurueellesi sopivin vaihtoehto.
+          Tutustu huonevaihtoehtoihin ja löydä seurueellesi sopiva majoitus.
         </p>
       </section>
 
       <section className="room-section" id="rooms" aria-labelledby="rooms-title">
         <div className="section-heading">
           <div>
-            <p className="eyebrow">Huonevalikoima</p>
-            <h2 id="rooms-title">Huoneevaihtoehdot</h2>
+            <p className="eyebrow">Saatavuushaku</p>
+            <h2 id="rooms-title">Vapaat huoneet</h2>
           </div>
           <p className="room-count" aria-live="polite">
             {filteredRooms.length} {filteredRooms.length === 1 ? 'huone' : 'huonetta'}
@@ -94,12 +103,12 @@ function RoomCatalog({
         <div className="filters" role="search">
           <label className="filter-field">
             <span>Hae huonetyypillä</span>
-            <input
-              type="search"
-              placeholder="Esim. Standard"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-            />
+            <select value={roomType} onChange={(event) => setRoomType(event.target.value)}>
+              <option value="all">Kaikki huonetyypit</option>
+              {rooms.map((room) => (
+                <option key={room.id} value={room.id}>{room.name}</option>
+              ))}
+            </select>
           </label>
           <AvailabilitySearch
             criteria={availabilityCriteria}
@@ -143,11 +152,16 @@ function RoomCatalog({
                       <span aria-hidden="true">♙</span> {room.capacity}
                     </span>
                   </div>
-                  <p className="capacity-copy">Enintään {room.capacity} henkilöä</p>
+                  <p className="capacity-copy">
+                    Enintään {room.capacity} {room.capacity === 1 ? 'henkilö' : 'henkilöä'}
+                  </p>
                   <div className="room-price">
                     <strong>{room.pricePerNight} €</strong>
                     <span>/ yö</span>
                   </div>
+                  <a className="room-detail-link" href={`/rooms/${room.id}`}>
+                    Tutustu huoneeseen
+                  </a>
                   <div className="reservation-actions">
                     <button
                       className="reservation-button reservation-button--primary"
@@ -180,12 +194,10 @@ function RoomCatalog({
         ) : (
           <div className="empty-state">
             <h3>Vapaita huoneita ei löytynyt</h3>
-            <p>Kokeile toista ajankohtaa, hakusanaa tai vierasmäärää.</p>
+            <p>Kokeile toista ajankohtaa, huonetyyppiä tai vierasmäärää.</p>
           </div>
         )}
       </section>
-      {children}
-      <footer className="site-footer">Hotel Demo <span>·</span> Huonevalikoima</footer>
     </main>
   )
 }

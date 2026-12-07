@@ -1,37 +1,72 @@
-import RoomCatalog from './features/rooms/RoomCatalog'
-import AccountPanel from './features/accounts/AccountPanel'
-import ReservationList from './features/booking/ReservationList'
-import { useReservations } from './features/booking/useReservations'
+import AccountPage from './features/accounts/AccountPage'
+import HomePage from './features/home/HomePage'
+import ReservationsPage from './features/booking/ReservationsPage'
+import RoomsPage from './features/rooms/RoomsPage'
+import RoomDetail from './features/rooms/RoomDetail'
 
 function App() {
-  const {
-    reservations,
-    status,
-    loadError,
-    reload,
-    createReservation,
-    updateReservation,
-    cancelReservation,
-  } = useReservations()
+  const pathname = window.location.pathname
+  const roomMatch = pathname.match(/^\/rooms\/(\d+)\/?$/)
+  const roomId = roomMatch ? Number(roomMatch[1]) : null
+  const isHomePage = pathname === '/'
+  const isRoomsPage = pathname === '/rooms' || pathname === '/rooms/'
+  const isReservationsPage = pathname === '/reservations' || pathname === '/reservations/'
+  const isAccountPage = pathname === '/account' || pathname === '/account/'
 
   return (
-    <>
-      <AccountPanel />
-      <RoomCatalog
-        reservations={reservations}
-        reservationStatus={status}
-        reservationError={loadError}
-        onRetryReservations={() => void reload()}
-        onCreateReservation={createReservation}
-      >
-        <ReservationList
-          reservations={reservations}
-          status={status}
-          onUpdate={updateReservation}
-          onCancel={cancelReservation}
-        />
-      </RoomCatalog>
-    </>
+    <div className="app-shell">
+      <header className="site-header page">
+        <a className="brand" href="/" aria-label="Hotel Demo etusivu">
+          <span className="brand-mark" aria-hidden="true">H</span>
+          <span>HOTEL DEMO</span>
+        </a>
+        <nav className="site-nav" aria-label="Päänavigaatio">
+          <a className="header-link" href="/" aria-current={isHomePage ? 'page' : undefined}>
+            Etusivu
+          </a>
+          <a
+            className="header-link"
+            href="/rooms"
+            aria-current={isRoomsPage || roomId !== null ? 'page' : undefined}
+          >
+            Huoneet
+          </a>
+          <a
+            className="header-link"
+            href="/reservations"
+            aria-current={isReservationsPage ? 'page' : undefined}
+          >
+            Varaukset
+          </a>
+          <a
+            className="header-link"
+            href="/account"
+            aria-current={isAccountPage ? 'page' : undefined}
+          >
+            Kirjaudu / Oma tili
+          </a>
+        </nav>
+      </header>
+
+      {isHomePage ? (
+        <HomePage />
+      ) : isAccountPage ? (
+        <AccountPage />
+      ) : isRoomsPage ? (
+        <RoomsPage />
+      ) : isReservationsPage ? (
+        <ReservationsPage />
+      ) : roomId !== null ? (
+        <RoomDetail roomId={roomId} />
+      ) : (
+        <main className="page not-found-page">
+          <h1>Sivua ei löytynyt</h1>
+          <a className="header-link" href="/">Palaa etusivulle</a>
+        </main>
+      )}
+
+      <footer className="site-footer page">Hotel Demo <span>·</span> Tervetuloa viihtymään</footer>
+    </div>
   )
 }
 
