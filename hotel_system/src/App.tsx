@@ -1,6 +1,8 @@
 import AccountPage from './features/accounts/AccountPage'
 import HomePage from './features/home/HomePage'
 import ReservationsPage from './features/booking/ReservationsPage'
+import StaffLoginPage from './features/staff/StaffLoginPage'
+import StaffPage from './features/staff/StaffPage'
 import RoomsPage from './features/rooms/RoomsPage'
 import RoomDetail from './features/rooms/RoomDetail'
 
@@ -11,6 +13,8 @@ function App() {
   const isHomePage = pathname === '/'
   const isRoomsPage = pathname === '/rooms' || pathname === '/rooms/'
   const isReservationsPage = pathname === '/reservations' || pathname === '/reservations/'
+  const isStaffLoginPage = pathname === '/staff/login' || pathname === '/staff/login/'
+  const isStaffPage = pathname === '/staff' || pathname === '/staff/'
   const isAccountPage = pathname === '/account' || pathname === '/account/'
 
   return (
@@ -40,6 +44,13 @@ function App() {
           </a>
           <a
             className="header-link"
+            href="/staff/login"
+            aria-current={isStaffPage || isStaffLoginPage ? 'page' : undefined}
+          >
+            Henkilökunnalle
+          </a>
+          <a
+            className="header-link"
             href="/account"
             aria-current={isAccountPage ? 'page' : undefined}
           >
@@ -56,6 +67,10 @@ function App() {
         <RoomsPage />
       ) : isReservationsPage ? (
         <ReservationsPage />
+      ) : isStaffLoginPage ? (
+        <StaffLoginPage />
+      ) : isStaffPage ? (
+        <StaffPage />
       ) : roomId !== null ? (
         <RoomDetail roomId={roomId} />
       ) : (

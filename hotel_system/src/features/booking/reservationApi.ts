@@ -66,7 +66,10 @@ async function sendReservation(
 }
 
 export async function fetchReservations(): Promise<Reservation[]> {
-  const response = await fetch('/api/reservations')
+  const response = await fetch('/api/reservations', {
+    credentials: 'same-origin',
+    cache: 'no-store',
+  })
   const value = await parseResponse(response)
 
   if (!Array.isArray(value)) {

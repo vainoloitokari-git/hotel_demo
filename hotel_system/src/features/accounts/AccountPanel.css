@@ -158,6 +158,16 @@
   color: #ffb6ad;
 }
 
+.account-link {
+  color: #e1bf85;
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.account-link:hover {
+  text-decoration: underline;
+}
+
 @media (max-width: 640px) {
   .account-panel {
     width: calc(100% - 32px);

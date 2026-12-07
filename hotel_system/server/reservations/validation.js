@@ -22,6 +22,14 @@ function getLocalToday() {
   return `${year}-${month}-${day}`
 }
 
+export function validateAvailabilityRange(checkIn, checkOut) {
+  if (!isCalendarDate(checkIn) || !isCalendarDate(checkOut) || checkOut <= checkIn) {
+    return { error: 'Valitse kelvollinen sisään- ja uloskirjautumispäivä.' }
+  }
+
+  return { value: { checkIn, checkOut } }
+}
+
 export function validateReservationDraft(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     return { error: 'Varauksen tiedot puuttuvat.' }

@@ -9,6 +9,7 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "server": "node server/index.js",
+    "create-staff": "node server/accounts/createStaff.js",
     "start": "node server/index.js",
     "test": "node --test"
   },

@@ -3,6 +3,8 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, test } from 'node:test'
+import { DatabaseSync } from 'node:sqlite'
+import { AccountStore } from '../accounts/AccountStore.js'
 import {
   ReservationConflictError,
   ReservationStore,
@@ -20,6 +22,17 @@ function createTemporaryDatabase() {
   const directory = mkdtempSync(join(tmpdir(), 'hotel-reservations-'))
   temporaryDirectories.push(directory)
   return join(directory, 'reservations.sqlite')
+}
+
+function createStores(databasePath = createTemporaryDatabase()) {
+  const accounts = new AccountStore(databasePath)
+  const reservations = new ReservationStore(databasePath)
+  return { accounts, reservations, databasePath }
+}
+
+function closeStores({ accounts, reservations }) {
+  reservations.close()
+  accounts.close()
 }
 
 function getDateOffset(offsetDays) {
@@ -41,17 +54,17 @@ function reservationDraft(overrides = {}) {
 
 test('reservations are retained after reopening the SQLite database', () => {
   const databasePath = createTemporaryDatabase()
-  const firstStore = new ReservationStore(databasePath)
-  const created = firstStore.create(reservationDraft())
-  firstStore.close()
+  const firstStores = createStores(databasePath)
+  const created = firstStores.reservations.create(reservationDraft())
+  closeStores(firstStores)
 
-  const reopenedStore = new ReservationStore(databasePath)
-  assert.deepEqual(reopenedStore.list(), [created])
-  reopenedStore.close()
+  const reopenedStores = createStores(databasePath)
+  assert.deepEqual(reopenedStores.reservations.list(), [created])
+  closeStores(reopenedStores)
 })
 
 test('overlapping bookings conflict but a checkout-date arrival is allowed', () => {
-  const store = new ReservationStore(':memory:')
+  const { reservations: store, accounts } = createStores()
   const firstCheckIn = getDateOffset(2)
   const firstCheckOut = getDateOffset(4)
   store.create(reservationDraft({ checkIn: firstCheckIn, checkOut: firstCheckOut }))
@@ -68,11 +81,11 @@ test('overlapping bookings conflict but a checkout-date arrival is allowed', () 
     checkIn: firstCheckOut,
     checkOut: getDateOffset(6),
   })))
-  store.close()
+  closeStores({ reservations: store, accounts })
 })
 
 test('updating a booking ignores itself but rejects another booking conflict', () => {
-  const store = new ReservationStore(':memory:')
+  const { reservations: store, accounts } = createStores()
   const first = store.create(reservationDraft())
   const second = store.create(reservationDraft({
     roomId: 4,
@@ -96,5 +109,31 @@ test('updating a booking ignores itself but rejects another booking conflict', (
     })),
     ReservationConflictError,
   )
-  store.close()
+  closeStores({ reservations: store, accounts })
+})
+
+test('migrates existing reservations as unassigned', () => {
+  const databasePath = createTemporaryDatabase()
+  const legacyDatabase = new DatabaseSync(databasePath)
+  legacyDatabase.exec(`
+    CREATE TABLE reservations (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      room_id INTEGER NOT NULL,
+      guest_name TEXT NOT NULL,
+      check_in TEXT NOT NULL,
+      check_out TEXT NOT NULL,
+      guests INTEGER NOT NULL CHECK (guests > 0),
+      CHECK (check_in < check_out)
+    );
+    INSERT INTO reservations (room_id, guest_name, check_in, check_out, guests)
+    VALUES (3, 'Vanha varaus', '2027-01-10', '2027-01-11', 1);
+  `)
+  legacyDatabase.close()
+
+  const stores = createStores(databasePath)
+  const [reservation] = stores.reservations.list()
+  assert.equal(reservation.guestName, 'Vanha varaus')
+  assert.deepEqual(stores.reservations.listForUser(1), [])
+  assert.deepEqual(stores.reservations.listUnavailableRoomIds('2027-01-10', '2027-01-11'), [3])
+  closeStores(stores)
 })
