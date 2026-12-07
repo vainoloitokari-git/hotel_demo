@@ -4,13 +4,17 @@ import './AccountPanel.css'
 
 type FormMode = 'login' | 'register'
 
+type AccountPanelProps = {
+  returnTo?: '/reservations' | '/rooms'
+}
+
 const roleLabels = {
   customer: 'Asiakas',
   staff: 'Henkilökunta',
   admin: 'Ylläpitäjä',
 }
 
-function AccountPanel() {
+function AccountPanel({ returnTo }: AccountPanelProps) {
   const { account, status, error, refresh, register, login, logout } = useAuth()
   const [mode, setMode] = useState<FormMode>('login')
   const [email, setEmail] = useState('')
@@ -27,10 +31,24 @@ function AccountPanel() {
 
     try {
       if (mode === 'register') {
-        await register(email, password)
+        const newAccount = await register(email, password)
+        if (
+          (returnTo === '/reservations' || returnTo === '/rooms')
+          && newAccount.role === 'customer'
+        ) {
+          window.location.assign(returnTo)
+          return
+        }
         setMessage('Tili luotiin ja olet kirjautunut sisään.')
       } else {
         await login(email, password)
+        if (
+          returnTo === '/reservations'
+          || returnTo === '/rooms'
+        ) {
+          window.location.assign(returnTo)
+          return
+        }
         setMessage('Kirjautuminen onnistui.')
       }
       setPassword('')
@@ -93,6 +111,13 @@ function AccountPanel() {
       ) : account ? (
         <div className="account-signed-in">
           <p className="account-email">{account.email}</p>
+          {formError && <p className="account-error" role="alert">{formError}</p>}
+          <a
+            className="account-link"
+            href={account.role === 'customer' ? '/reservations' : '/staff'}
+          >
+            {account.role === 'customer' ? 'Katso omat varaukset' : 'Avaa henkilökunnan sivu'}
+          </a>
           <button
             className="account-button"
             type="button"

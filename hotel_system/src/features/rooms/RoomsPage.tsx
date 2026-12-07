@@ -1,22 +1,32 @@
 import RoomCatalog from './RoomCatalog'
-import { useReservations } from '../booking/useReservations'
+import { useAuth } from '../accounts/useAuth'
+import { createReservation } from '../booking/reservationApi'
+import type {
+  ReservationDraft,
+  ReservationMutationResult,
+} from '../booking/useReservations'
 
 function RoomsPage() {
-  const {
-    reservations,
-    status,
-    loadError,
-    reload,
-    createReservation,
-  } = useReservations()
+  const { status } = useAuth()
+
+  const handleCreateReservation = async (
+    draft: ReservationDraft,
+  ): Promise<ReservationMutationResult> => {
+    try {
+      await createReservation(draft)
+      return { ok: true }
+    } catch (error) {
+      return {
+        ok: false,
+        message: error instanceof Error ? error.message : 'Varauksen käsittely epäonnistui.',
+      }
+    }
+  }
 
   return (
     <RoomCatalog
-      reservations={reservations}
-      reservationStatus={status}
-      reservationError={loadError}
-      onRetryReservations={() => void reload()}
-      onCreateReservation={createReservation}
+      isAuthenticated={status === 'authenticated'}
+      onCreateReservation={handleCreateReservation}
     />
   )
 }

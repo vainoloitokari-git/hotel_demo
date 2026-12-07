@@ -4,6 +4,35 @@
   border-top: 1px solid #303746;
 }
 
+.reservations-page {
+  min-height: calc(100vh - 152px);
+  padding-top: 24px;
+  padding-bottom: 48px;
+}
+
+.reservations-page-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 32px 0 22px;
+  border-bottom: 1px solid #303746;
+}
+
+.reservations-page-heading h1 {
+  margin: 0;
+  color: #f0eee8;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(32px, 5vw, 46px);
+  font-weight: 400;
+}
+
+.reservations-page-heading p:last-child {
+  margin: 10px 0 0;
+  color: #aeb8c7;
+  font-size: 13px;
+}
+
 .reservation-section h2 {
   margin: 0 0 16px;
   color: #f0eee8;
@@ -152,6 +181,11 @@
 @media (max-width: 640px) {
   .reservation-form-grid {
     grid-template-columns: 1fr;
+  }
+
+  .reservations-page-heading {
+    align-items: flex-start;
+    flex-direction: column;
   }
 
   .reservation-actions,

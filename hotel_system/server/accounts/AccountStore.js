@@ -40,11 +40,19 @@ export class AccountStore {
   }
 
   createCustomer(email, passwordSalt, passwordHash) {
+    return this.createAccount(email, passwordSalt, passwordHash, 'customer')
+  }
+
+  createStaff(email, passwordSalt, passwordHash) {
+    return this.createAccount(email, passwordSalt, passwordHash, 'staff')
+  }
+
+  createAccount(email, passwordSalt, passwordHash, role) {
     try {
       const result = this.database.prepare(`
         INSERT INTO users (email, password_salt, password_hash, role)
-        VALUES (?, ?, ?, 'customer')
-      `).run(email, passwordSalt, passwordHash)
+        VALUES (?, ?, ?, ?)
+      `).run(email, passwordSalt, passwordHash, role)
 
       return this.getById(Number(result.lastInsertRowid))
     } catch (error) {

@@ -49,23 +49,25 @@ export function useAuth() {
     }
   }, [])
 
-  const register = async (email: string, password: string): Promise<void> => {
+  const register = async (email: string, password: string): Promise<Account> => {
     try {
       const newAccount = await registerAccount(email, password)
       setAccount(newAccount)
       setError('')
       setStatus('authenticated')
+      return newAccount
     } catch (requestError) {
       throw new Error(errorMessage(requestError))
     }
   }
 
-  const login = async (email: string, password: string): Promise<void> => {
+  const login = async (email: string, password: string): Promise<Account> => {
     try {
       const signedInAccount = await loginAccount(email, password)
       setAccount(signedInAccount)
       setError('')
       setStatus('authenticated')
+      return signedInAccount
     } catch (requestError) {
       throw new Error(errorMessage(requestError))
     }

@@ -1,25 +1,20 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { rooms } from '../../data'
-import type { Reservation } from '../../types'
 import {
   getDateOffsetFromToday,
-  isRoomAvailable,
   isValidDateRange,
 } from './availability'
 import AvailabilitySearch from './AvailabilitySearch'
+import { fetchUnavailableRoomIds } from './availabilityApi'
 import CreateReservationForm from '../booking/CreateReservationForm'
 import type {
   ReservationDraft,
   ReservationMutationResult,
-  ReservationStatus,
 } from '../booking/useReservations'
 import './RoomCatalog.css'
 
 type RoomCatalogProps = {
-  reservations: Reservation[]
-  reservationStatus: ReservationStatus
-  reservationError: string
-  onRetryReservations: () => void
+  isAuthenticated: boolean
   onCreateReservation: (draft: ReservationDraft) => Promise<ReservationMutationResult>
 }
 
@@ -44,10 +39,7 @@ function getInitialAvailabilityCriteria() {
 }
 
 function RoomCatalog({
-  reservations,
-  reservationStatus,
-  reservationError,
-  onRetryReservations,
+  isAuthenticated,
   onCreateReservation,
 }: RoomCatalogProps) {
   const [roomType, setRoomType] = useState(() => {
@@ -58,26 +50,70 @@ function RoomCatalog({
   })
   const [selectedRoomId, setSelectedRoomId] = useState<number | null>(null)
   const [availabilityCriteria, setAvailabilityCriteria] = useState(getInitialAvailabilityCriteria)
+  const [availabilityResult, setAvailabilityResult] = useState<{
+    key: string
+    roomIds: number[]
+    error: string
+  } | null>(null)
+  const [availabilityReloadKey, setAvailabilityReloadKey] = useState(0)
   const dateRangeIsValid = isValidDateRange(
     availabilityCriteria.checkIn,
     availabilityCriteria.checkOut,
   )
+  const availabilityRequestKey = [
+    availabilityCriteria.checkIn,
+    availabilityCriteria.checkOut,
+    availabilityReloadKey,
+  ].join(':')
+  const availabilityStatus = availabilityResult?.key !== availabilityRequestKey
+    ? 'loading'
+    : availabilityResult.error
+      ? 'error'
+      : 'ready'
+  const unavailableRoomIds = availabilityResult?.key === availabilityRequestKey
+    ? availabilityResult.roomIds
+    : []
+  const availabilityError = availabilityResult?.key === availabilityRequestKey
+    ? availabilityResult.error
+    : ''
 
-  const filteredRooms = useMemo(() => {
-    if (!dateRangeIsValid || reservationStatus !== 'ready') return []
+  useEffect(() => {
+    if (!dateRangeIsValid) return undefined
 
-    return rooms.filter((room) => {
+    let active = true
+    fetchUnavailableRoomIds(
+      availabilityCriteria.checkIn,
+      availabilityCriteria.checkOut,
+    ).then((roomIds) => {
+      if (!active) return
+      setAvailabilityResult({ key: availabilityRequestKey, roomIds, error: '' })
+    }).catch((error: unknown) => {
+      if (!active) return
+      setAvailabilityResult({
+        key: availabilityRequestKey,
+        roomIds: [],
+        error: error instanceof Error ? error.message : 'Saatavuuden haku epäonnistui.',
+      })
+    })
+
+    return () => {
+      active = false
+    }
+  }, [
+    availabilityCriteria.checkIn,
+    availabilityCriteria.checkOut,
+    availabilityRequestKey,
+    dateRangeIsValid,
+  ])
+
+  const filteredRooms = !dateRangeIsValid || availabilityStatus !== 'ready'
+    ? []
+    : rooms.filter((room) => {
       const matchesRoomType = roomType === 'all' || String(room.id) === roomType
       const hasCapacity = room.capacity >= availabilityCriteria.guestCount
-      const isAvailable = isRoomAvailable(
-        room.id,
-        availabilityCriteria.checkIn,
-        availabilityCriteria.checkOut,
-        reservations,
-      )
+      const isAvailable = !unavailableRoomIds.includes(room.id)
       return matchesRoomType && hasCapacity && isAvailable
     })
-  }, [availabilityCriteria, dateRangeIsValid, reservationStatus, reservations, roomType])
 
   return (
     <main className="page">
@@ -121,18 +157,18 @@ function RoomCatalog({
             <h3>Valitse kelvollinen ajankohta</h3>
             <p>Uloskirjautumispäivän tulee olla sisäänkirjautumisen jälkeen.</p>
           </div>
-        ) : reservationStatus === 'loading' ? (
+        ) : availabilityStatus === 'loading' ? (
           <div className="empty-state" role="status">
             <h3>Ladataan varaustilannetta…</h3>
           </div>
-        ) : reservationStatus === 'error' ? (
+        ) : availabilityStatus === 'error' ? (
           <div className="empty-state" role="alert">
             <h3>Varaustilannetta ei saatu ladattua</h3>
-            <p>{reservationError}</p>
+            <p>{availabilityError}</p>
             <button
               className="reservation-button reservation-button--primary"
               type="button"
-              onClick={onRetryReservations}
+              onClick={() => setAvailabilityReloadKey((key) => key + 1)}
             >
               Yritä uudelleen
             </button>
@@ -163,15 +199,24 @@ function RoomCatalog({
                     Tutustu huoneeseen
                   </a>
                   <div className="reservation-actions">
-                    <button
-                      className="reservation-button reservation-button--primary"
-                      type="button"
-                      onClick={() => setSelectedRoomId((current) =>
-                        current === room.id ? null : room.id,
-                      )}
-                    >
-                      Varaa huone
-                    </button>
+                    {isAuthenticated ? (
+                      <button
+                        className="reservation-button reservation-button--primary"
+                        type="button"
+                        onClick={() => setSelectedRoomId((current) =>
+                          current === room.id ? null : room.id,
+                        )}
+                      >
+                        Varaa huone
+                      </button>
+                    ) : (
+                      <a
+                        className="reservation-button reservation-button--primary"
+                        href="/account?returnTo=%2Frooms"
+                      >
+                        Kirjaudu varataksesi
+                      </a>
+                    )}
                   </div>
                   {selectedRoomId === room.id && (
                     <CreateReservationForm
@@ -181,7 +226,10 @@ function RoomCatalog({
                       guests={availabilityCriteria.guestCount}
                       onSubmit={async (draft) => {
                         const result = await onCreateReservation(draft)
-                        if (result.ok) setSelectedRoomId(null)
+                        if (result.ok) {
+                          setSelectedRoomId(null)
+                          setAvailabilityReloadKey((key) => key + 1)
+                        }
                         return result
                       }}
                       onCancel={() => setSelectedRoomId(null)}

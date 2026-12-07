@@ -19,13 +19,28 @@ Varaukset tallennetaan Node.js:n `node:sqlite`-moduulilla SQLite-tietokantaan ti
 
 Asiakas voi luoda tilin ja kirjautua sisään. Salasanasta tallennetaan vain satunnaisella suolalla laskettu scrypt-tiiviste. Kirjautuminen käyttää satunnaista, tietokantaan tiivisteenä tallennettavaa istuntotunnistetta sekä HttpOnly- ja SameSite-cookiea; tuotantotilassa cookie merkitään myös Secure-attribuutilla. Istunto vanhenee seitsemän päivän kuluttua.
 
-Julkinen rekisteröityminen luo aina asiakasroolin. Henkilökunta- ja ylläpitäjätileille ei ole vielä hallintanäkymää.
+Julkinen rekisteröityminen luo aina asiakasroolin. Asiakkaat näkevät ja hallitsevat vain omia varauksiaan. Henkilökunta ja ylläpitäjät voivat hallita kaikkia varauksia `/staff`-sivulla. Varausrajapinta edellyttää kirjautumista; julkinen saatavuushaku palauttaa vain varattujen huoneiden tunnisteet.
+
+Luo henkilökuntatili paikallisessa kehityksessä komennolla:
+
+```powershell
+npm run create-staff -- henkilosto@example.com
+```
+
+Dockerissa käytössä olevaan tietokantaan henkilökuntatili luodaan näin:
+
+```powershell
+docker compose exec hotel-system node server/accounts/createStaff.js henkilosto@example.com
+```
+
+Komento luo vahvan alkusalasanan ja näyttää sen kerran. Toimita salasana tilin käyttäjälle turvallisesti. Vanhoihin tai henkilökunnan luomiin varauksiin ei arvata asiakasomistajaa; ne näkyvät henkilökunnalle, kunnes niiden omistajuus sovitaan erikseen.
 
 ## Sivut
 
 - Etusivu (`/`) sisältää huonehaun.
 - Huoneet (`/rooms`) näyttää saatavilla olevat huoneet ja niiden esittelysivut (`/rooms/<id>`).
 - Varaukset (`/reservations`) sisältää varausten tarkastelun ja hallinnan.
+- Henkilökunnan kirjautuminen (`/staff/login`) on erillinen asiakastilin kirjautumisesta. Henkilökunnan työtila (`/staff`) sallii henkilökunnalle ja ylläpitäjille kaikkien varausten hallinnan.
 - Oma tili (`/account`) sisältää kirjautumisen ja asiakastilin luonnin.
 
 ```powershell
@@ -66,4 +81,4 @@ Aseta webhook tai ajoitus, jos tehtävä halutaan käynnistää automaattisesti 
 
 ## Tietosuoja
 
-Tämä on kehitysprototyyppi. Kirjautuminen ja käyttäjätilit ovat käytössä, mutta varausrajapintaa ei ole vielä rajattu kirjautumisen tai käyttäjäroolien perusteella. Älä käytä siinä oikeiden asiakkaiden henkilötietoja tai julkaise sovellusta internetiin ennen varauskohtaisten käyttöoikeuksien ja tietosuojakäytäntöjen toteutusta.
+Tämä on kehitysprototyyppi. Varausten käyttöoikeudet ja kirjautuminen on toteutettu, mutta tämä ei yksin takaa lain tai kaikkien tietosuojavelvoitteiden täyttymistä. Älä julkaise sovellusta internetiin tai käytä oikeita asiakastietoja ennen tuotantoympäristön, tietojen säilytys- ja poistokäytäntöjen sekä sovellettavien tietosuojavelvoitteiden arviointia.
