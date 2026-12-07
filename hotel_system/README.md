@@ -35,6 +35,28 @@ docker compose up --build
 
 Sovellus on osoitteessa `http://localhost:3000`. Tietokanta säilyy Docker-volyymissa myös kontin uudelleenluonnin jälkeen.
 
+## Jenkins CI/CD
+
+Repositorion juuressa oleva `Jenkinsfile` suorittaa seuraavat vaiheet Jenkinsissa:
+
+1. Hakee projektin Git-repositoriosta.
+2. Asentaa riippuvuudet komennolla `npm ci`.
+3. Suorittaa testit komennolla `npm test`.
+4. Tarkistaa lähdekoodin komennolla `npm run lint`.
+5. Kääntää sovelluksen komennolla `npm run build`.
+6. Rakentaa Docker-imagen ja käynnistää sovelluksen Docker Composella.
+
+Jenkins-agentilla tulee olla Node.js 24, npm ja Docker Compose. Windowsilla Docker Desktopin on oltava käynnissä ja Jenkins-palvelulla oikeus käyttää Dockeria. Linuxilla npm ja Docker Compose on oltava samalla PATHilla kuin Jenkins-agentilla.
+
+Jenkinsin asetuksissa tee uusi `Pipeline`-tavallinen tehtävä. Valitse:
+
+- **Git** versionhallinnaksi.
+- Repositorion Git-osoite ja valinnainen tunnistautumistapa.
+- **Pipeline script from SCM** ja SCM:nä Git.
+- Polku `Jenkinsfile`-tiedostoon.
+
+Aseta webhook tai ajoitus, jos tehtävä halutaan käynnistää automaattisesti Git-pushin yhteydessä. Käynnistä ensin `Build Now` ja tarkista Console Output sekä Jenkinsin stage-näkymä.
+
 ## Tietosuoja
 
 Tämä on kehitysprototyyppi. Kirjautuminen ja käyttäjätilit ovat käytössä, mutta varausrajapintaa ei ole vielä rajattu kirjautumisen tai käyttäjäroolien perusteella. Älä käytä siinä oikeiden asiakkaiden henkilötietoja tai julkaise sovellusta internetiin ennen varauskohtaisten käyttöoikeuksien ja tietosuojakäytäntöjen toteutusta.
