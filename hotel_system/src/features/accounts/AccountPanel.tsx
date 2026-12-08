@@ -92,7 +92,13 @@ function AccountPanel({ returnTo }: AccountPanelProps) {
             {account ? 'Olet kirjautunut sisään' : 'Kirjaudu tai luo tili'}
           </h2>
         </div>
-        {account && <span className="account-role">{roleLabels[account.role]}</span>}
+        {account && (
+          <span className="account-role">
+            {account.role === 'customer' && account.canAccessStaff
+              ? 'Asiakas · esittelytila'
+              : roleLabels[account.role]}
+          </span>
+        )}
       </div>
 
       {status === 'loading' ? (
@@ -114,9 +120,9 @@ function AccountPanel({ returnTo }: AccountPanelProps) {
           {formError && <p className="account-error" role="alert">{formError}</p>}
           <a
             className="account-link"
-            href={account.role === 'customer' ? '/reservations' : '/staff'}
+            href={account.canAccessStaff ? '/staff' : '/reservations'}
           >
-            {account.role === 'customer' ? 'Katso omat varaukset' : 'Avaa henkilökunnan sivu'}
+            {account.canAccessStaff ? 'Avaa henkilökunnan sivu' : 'Katso omat varaukset'}
           </a>
           <button
             className="account-button"

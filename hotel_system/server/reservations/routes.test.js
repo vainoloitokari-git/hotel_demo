@@ -142,7 +142,7 @@ test('requires login for reservation APIs and exposes only anonymous availabilit
   assert.equal(invalidAvailability.status, 400)
 })
 
-test('customers can manage only their own reservations while staff can manage all', async () => {
+test('all authenticated accounts can manage all reservations in the presentation version', async () => {
   const server = await createReservationTestServer()
   activeServers.push(server)
   const customerOne = createAuthenticatedAccount(
@@ -173,9 +173,7 @@ test('customers can manage only their own reservations while staff can manage al
   })
   assert.equal(firstBooking.status, 201)
   assert.equal(secondBooking.status, 201)
-  assert.deepEqual(server.reservations.listForUser(customerOne.account.id).map((item) => item.id), [
-    firstBooking.body.id,
-  ])
+  assert.deepEqual(server.reservations.listForUser(customerOne.account.id), [])
 
   const staffCreatedBooking = await request(server, '/api/reservations', {
     method: 'POST',
@@ -188,7 +186,15 @@ test('customers can manage only their own reservations while staff can manage al
   const ownBookings = await request(server, '/api/reservations', {
     cookie: customerOne.cookie,
   })
-  assert.deepEqual(ownBookings.body.map((item) => item.id), [firstBooking.body.id])
+  assert.deepEqual(
+    ownBookings.body.map((item) => item.id),
+    [
+      legacyReservation.id,
+      firstBooking.body.id,
+      secondBooking.body.id,
+      staffCreatedBooking.body.id,
+    ].sort((a, b) => a - b),
+  )
 
   const updateOwnBooking = await request(
     server,
@@ -202,23 +208,24 @@ test('customers can manage only their own reservations while staff can manage al
   assert.equal(updateOwnBooking.status, 200)
   assert.equal(updateOwnBooking.body.guestName, 'Own booking updated')
 
-  const updateOthersBooking = await request(
+  const updateAnotherAccountBooking = await request(
     server,
     `/api/reservations/${secondBooking.body.id}`,
     {
       method: 'PUT',
       cookie: customerOne.cookie,
-      body: reservationDraft({ roomId: 2, guestName: 'Unauthorized edit' }),
+      body: reservationDraft({ roomId: 2, guestName: 'Presentation edit' }),
     },
   )
-  assert.equal(updateOthersBooking.status, 404)
+  assert.equal(updateAnotherAccountBooking.status, 200)
+  assert.equal(updateAnotherAccountBooking.body.guestName, 'Presentation edit')
 
   const deleteOthersBooking = await request(
     server,
     `/api/reservations/${secondBooking.body.id}`,
     { method: 'DELETE', cookie: customerOne.cookie },
   )
-  assert.equal(deleteOthersBooking.status, 404)
+  assert.equal(deleteOthersBooking.status, 204)
 
   const allBookings = await request(server, '/api/reservations', { cookie: staff.cookie })
   assert.deepEqual(
@@ -226,7 +233,6 @@ test('customers can manage only their own reservations while staff can manage al
     [
       legacyReservation.id,
       firstBooking.body.id,
-      secondBooking.body.id,
       staffCreatedBooking.body.id,
     ].sort((a, b) => a - b),
   )
@@ -239,7 +245,7 @@ test('customers can manage only their own reservations while staff can manage al
   assert.equal(staffUpdate.status, 200)
   assert.equal(staffUpdate.body.guestName, 'Henkilökunnan muokkaama')
 
-  const staffDelete = await request(server, `/api/reservations/${secondBooking.body.id}`, {
+  const staffDelete = await request(server, `/api/reservations/${firstBooking.body.id}`, {
     method: 'DELETE',
     cookie: staff.cookie,
   })

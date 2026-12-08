@@ -11,6 +11,7 @@ function parseAccount(value: unknown): Account {
     || !Number.isInteger(value.id)
     || typeof value.email !== 'string'
     || (value.role !== 'customer' && value.role !== 'staff' && value.role !== 'admin')
+    || typeof value.canAccessStaff !== 'boolean'
   ) {
     throw new Error('Palvelin palautti virheelliset käyttäjätilin tiedot.')
   }
@@ -19,6 +20,7 @@ function parseAccount(value: unknown): Account {
     id: value.id,
     email: value.email,
     role: value.role,
+    canAccessStaff: value.canAccessStaff,
   }
 }
 

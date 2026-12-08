@@ -19,7 +19,7 @@ Varaukset tallennetaan Node.js:n `node:sqlite`-moduulilla SQLite-tietokantaan ti
 
 Asiakas voi luoda tilin ja kirjautua sisään. Salasanasta tallennetaan vain satunnaisella suolalla laskettu scrypt-tiiviste. Kirjautuminen käyttää satunnaista, tietokantaan tiivisteenä tallennettavaa istuntotunnistetta sekä HttpOnly- ja SameSite-cookiea; tuotantotilassa cookie merkitään myös Secure-attribuutilla. Istunto vanhenee seitsemän päivän kuluttua.
 
-Julkinen rekisteröityminen luo aina asiakasroolin. Asiakkaat näkevät ja hallitsevat vain omia varauksiaan. Henkilökunta ja ylläpitäjät voivat hallita kaikkia varauksia `/staff`-sivulla. Varausrajapinta edellyttää kirjautumista; julkinen saatavuushaku palauttaa vain varattujen huoneiden tunnisteet.
+Julkinen rekisteröityminen luo asiakasroolin, mutta tässä koulutehtävän esittelyversiossa mikä tahansa sisäänkirjautunut tili voi avata `/staff`-sivun ja hallita kaikkia varauksia. Varausrajapinta edellyttää edelleen kirjautumista; julkinen saatavuushaku palauttaa vain varattujen huoneiden tunnisteet. Tämä käyttöoikeusmalli on tarkoitettu vain koulutehtävän esittelyyn, ei tuotantokäyttöön.
 
 Luo henkilökuntatili paikallisessa kehityksessä komennolla:
 
@@ -40,7 +40,7 @@ Komento luo vahvan alkusalasanan ja näyttää sen kerran. Toimita salasana tili
 - Etusivu (`/`) sisältää huonehaun.
 - Huoneet (`/rooms`) näyttää saatavilla olevat huoneet ja niiden esittelysivut (`/rooms/<id>`).
 - Varaukset (`/reservations`) sisältää varausten tarkastelun ja hallinnan.
-- Henkilökunnan kirjautuminen (`/staff/login`) on erillinen asiakastilin kirjautumisesta. Henkilökunnan työtila (`/staff`) sallii henkilökunnalle ja ylläpitäjille kaikkien varausten hallinnan.
+- Henkilökunnan kirjautuminen (`/staff/login`) on erillinen asiakastilin kirjautumisesta. Esittelyversiossa kaikki sisäänkirjautuneet tilit voivat käyttää henkilökunnan työtilaa (`/staff`) ja hallita kaikkia varauksia.
 - Oma tili (`/account`) sisältää kirjautumisen ja asiakastilin luonnin.
 
 ```powershell

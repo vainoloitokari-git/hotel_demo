@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { DuplicateEmailError } from './AccountStore.js'
+import { presentAccount } from './access.js'
 import { hashPassword, verifyPassword } from './passwords.js'
 import { validateLogin, validateRegistration } from './validation.js'
 
@@ -115,7 +116,7 @@ export async function handleAccountRequest(request, response, accountStore) {
     }
 
     createSession(accountStore, account, request, response)
-    sendJson(response, 201, account)
+    sendJson(response, 201, presentAccount(account))
     return true
   }
 
@@ -144,11 +145,11 @@ export async function handleAccountRequest(request, response, accountStore) {
     }
 
     createSession(accountStore, credentials, request, response)
-    sendJson(response, 200, {
+    sendJson(response, 200, presentAccount({
       id: credentials.id,
       email: credentials.email,
       role: credentials.role,
-    })
+    }))
     return true
   }
 
@@ -166,7 +167,7 @@ export async function handleAccountRequest(request, response, accountStore) {
       return true
     }
 
-    sendJson(response, 200, account)
+    sendJson(response, 200, presentAccount(account))
     return true
   }
 

@@ -20,5 +20,6 @@ export type Account = {
   id: number
   email: string
   role: AccountRole
+  canAccessStaff: boolean
 }
 

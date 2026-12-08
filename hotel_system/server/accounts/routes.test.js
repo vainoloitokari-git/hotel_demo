@@ -79,6 +79,7 @@ test('registers a customer, persists the session, and logs out', async (context)
   assert.equal(registration.response.status, 201)
   assert.equal(registration.body.email, 'guest@example.com')
   assert.equal(registration.body.role, 'customer')
+  assert.equal(registration.body.canAccessStaff, true)
   assert.match(registration.setCookie, /HttpOnly/)
   assert.match(registration.setCookie, /SameSite=Lax/)
   assert.doesNotMatch(registration.setCookie, /Secure/)
@@ -88,7 +89,9 @@ test('registers a customer, persists the session, and logs out', async (context)
     headers: { Cookie: cookie },
   })
   assert.equal(currentUser.status, 200)
-  assert.equal((await currentUser.json()).email, 'guest@example.com')
+  const currentUserBody = await currentUser.json()
+  assert.equal(currentUserBody.email, 'guest@example.com')
+  assert.equal(currentUserBody.canAccessStaff, true)
 
   const duplicate = await postJson(firstServer.baseUrl, '/api/auth/register', {
     email: 'guest@example.com',
@@ -116,6 +119,7 @@ test('registers a customer, persists the session, and logs out', async (context)
   }, cookie)
   assert.equal(login.response.status, 200)
   assert.equal(login.body.role, 'customer')
+  assert.equal(login.body.canAccessStaff, true)
   const loginCookie = cookiePair(login.setCookie)
 
   const rotatedSession = await fetch(`${restartedServer.baseUrl}/api/auth/me`, {

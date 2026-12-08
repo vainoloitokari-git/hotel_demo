@@ -1,4 +1,5 @@
 import { getAuthenticatedAccount } from '../accounts/routes.js'
+import { hasStaffAccess } from '../accounts/access.js'
 import { validateAvailabilityRange, validateReservationDraft } from './validation.js'
 
 function sendJson(response, statusCode, value) {
@@ -19,7 +20,7 @@ function requireAccount(request, response, accountStore) {
 }
 
 function ownerFilterFor(account) {
-  return account.role === 'customer' ? account.id : undefined
+  return hasStaffAccess(account) ? undefined : account.id
 }
 
 export async function handleReservationRequest(
@@ -54,9 +55,9 @@ export async function handleReservationRequest(
     const account = requireAccount(request, response, accountStore)
     if (!account) return true
 
-    const reservations = account.role === 'customer'
-      ? reservationStore.listForUser(account.id)
-      : reservationStore.list()
+    const reservations = hasStaffAccess(account)
+      ? reservationStore.list()
+      : reservationStore.listForUser(account.id)
     sendJson(response, 200, reservations)
     return true
   }
@@ -77,7 +78,7 @@ export async function handleReservationRequest(
       return true
     }
 
-    const ownerId = account.role === 'customer' ? account.id : null
+    const ownerId = hasStaffAccess(account) ? null : account.id
     sendJson(response, 201, reservationStore.create(validation.value, ownerId))
     return true
   }
