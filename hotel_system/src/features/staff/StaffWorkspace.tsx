@@ -74,12 +74,22 @@ function StaffWorkspace({ account, onLogout }: StaffWorkspaceProps) {
         <div>
           <p className="eyebrow">Henkilökunnan työtila</p>
           <h1>Varausten hallinta</h1>
-          <p>{account.email} · {roleLabels[account.role]}</p>
+          <p>
+            {account.email} · {account.role === 'customer' && account.canAccessStaff
+              ? 'Asiakas (esittelytila)'
+              : roleLabels[account.role]}
+          </p>
         </div>
         <button className="reservation-button" type="button" onClick={() => void handleLogout()}>
           Kirjaudu ulos
         </button>
       </section>
+
+      {account.role === 'customer' && account.canAccessStaff && (
+        <p className="staff-demo-notice" role="note">
+          Esittelytila on käytössä: asiakastilillä on henkilökunnan käyttöoikeudet.
+        </p>
+      )}
 
       {logoutError && <p className="staff-error" role="alert">{logoutError}</p>}
 

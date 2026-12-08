@@ -31,7 +31,7 @@ function StaffPage() {
     )
   }
 
-  if (account.role === 'customer') {
+  if (!account.canAccessStaff) {
     return (
       <main className="page staff-page">
         <section className="intro" aria-labelledby="staff-page-title">

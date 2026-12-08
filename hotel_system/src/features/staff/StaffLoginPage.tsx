@@ -3,14 +3,14 @@ import { useAuth } from '../accounts/useAuth'
 import './StaffLoginPage.css'
 
 function StaffLoginPage() {
-  const { account, status, error, refresh, login, logout } = useAuth()
+  const { account, status, error, refresh, login } = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [formError, setFormError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   useEffect(() => {
-    if (account && account.role !== 'customer') {
+    if (account?.canAccessStaff) {
       window.location.replace('/staff')
     }
   }, [account])
@@ -22,8 +22,7 @@ function StaffLoginPage() {
 
     try {
       const signedInAccount = await login(email, password)
-      if (signedInAccount.role === 'customer') {
-        await logout()
+      if (!signedInAccount.canAccessStaff) {
         setFormError('Tällä tilillä ei ole henkilökunnan käyttöoikeuksia.')
         return
       }
@@ -59,7 +58,7 @@ function StaffLoginPage() {
               Yritä uudelleen
             </button>
           </div>
-        ) : account && account.role !== 'customer' ? (
+        ) : account?.canAccessStaff ? (
           <p className="staff-login-message" role="status">Avataan henkilökunnan työtilaa…</p>
         ) : (
           <form className="staff-login-form" onSubmit={handleSubmit}>
